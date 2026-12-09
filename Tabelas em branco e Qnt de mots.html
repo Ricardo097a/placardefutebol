@@ -1,0 +1,1938 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tabelas em Branco - Manhã e Tarde</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: Calibri, Arial, sans-serif;
+      margin: 20px;
+      background: #f4f6f9;
+      color: #000000;
+    }
+    .painel {
+      max-width: 1150px;
+      margin: 0 auto 20px auto;
+      background: #ffffff;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+    .topo-botoes {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    h1 {
+      margin: 0 0 10px 0;
+      font-size: 20px;
+      color: #1f2937;
+    }
+    .regras {
+      font-size: 13px;
+      color: #4b5563;
+      margin-bottom: 14px;
+    }
+    .barra-calendario {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      background: #f8fafc;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+    }
+    .barra-pasta {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      background: #f8fafc;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      font-size: 13px;
+      color: #1f2937;
+      transition: 0.2s;
+    }
+    .barra-pasta.vinculada {
+      background: #f0fdf4;
+      border-color: #86efac;
+      color: #14532d;
+    }
+    .info-pasta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .badge-vinculado {
+      display: inline-block;
+      background: #16a34a;
+      color: #ffffff;
+      font-weight: bold;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    .badge-pendente {
+      display: inline-block;
+      background: #d97706;
+      color: #ffffff;
+      font-weight: bold;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    .caminho-alvo {
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      color: #475569;
+    }
+    .barra-pasta.vinculada .caminho-alvo {
+      color: #166534;
+    }
+    .campo-data {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: bold;
+      color: #1f2937;
+    }
+    .campo-data input {
+      padding: 6px 10px;
+      border: 1px solid #94a3b8;
+      border-radius: 6px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    #drop-zone {
+      border: 2px dashed #2563eb;
+      border-radius: 8px;
+      padding: 24px;
+      text-align: center;
+      background: #eff6ff;
+      font-size: 15px;
+      color: #1e3a8a;
+      transition: 0.2s;
+    }
+    #drop-zone.dragover {
+      background: #dbeafe;
+      border-color: #1d4ed8;
+    }
+    .btn-selecionar {
+      display: inline-block;
+      margin-top: 10px;
+      background: #2563eb;
+      color: #ffffff;
+      padding: 9px 16px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .btn-selecionar:hover {
+      background: #1d4ed8;
+    }
+    .acoes {
+      margin-top: 14px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    button {
+      background: #002060;
+      color: #ffffff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #003399;
+    }
+    button:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+    .btn-imprimir-icone {
+      padding: 10px 14px;
+      font-size: 16px;
+      line-height: 1;
+    }
+    .btn-salvar-pasta {
+      background: #15803d;
+    }
+    .btn-salvar-pasta:hover {
+      background: #166534;
+    }
+    .btn-vincular-pasta {
+      background: #0f766e;
+      padding: 8px 14px;
+      font-size: 12px;
+    }
+    .btn-vincular-pasta:hover {
+      background: #115e59;
+    }
+    .btn-vincular-pasta.ativo {
+      background: #16a34a;
+    }
+    .btn-vincular-pasta.ativo:hover {
+      background: #15803d;
+    }
+    .btn-topo {
+      padding: 8px 14px;
+      font-size: 13px;
+    }
+    .btn-secundario {
+      background: #64748b;
+      padding: 8px 12px;
+      font-size: 12px;
+    }
+    .btn-secundario:hover {
+      background: #475569;
+    }
+    #status,
+    #status-mot {
+      font-size: 14px;
+      color: #374151;
+    }
+    #status {
+      flex-basis: 100%;
+      margin-top: 4px;
+    }
+    #status-mot {
+      margin-bottom: 12px;
+      min-height: 18px;
+    }
+
+    body.so-motoristas .painel,
+    body.so-motoristas .resultado-container {
+      display: none !important;
+    }
+    body.so-motoristas .bloco-motoristas {
+      display: block !important;
+    }
+
+    .bloco-motoristas {
+      max-width: 1150px;
+      margin: 20px auto;
+      background: #ffffff;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      display: none;
+    }
+    .cabecalho-mot-topo {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .bloco-motoristas h2 {
+      margin: 0 0 4px 0;
+      font-size: 20px;
+      color: #002060;
+    }
+    .subtitulo-mot {
+      font-size: 13px;
+      color: #475569;
+    }
+    .acoes-mot {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .grade-quadros {
+      display: grid;
+      grid-template-columns: 45.5% 20.5% 20.5% 7.5%;
+      gap: 2%;
+      align-items: start;
+      width: 100%;
+      overflow-x: auto;
+    }
+    .tabela-base {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 12px;
+    }
+    .tabela-base th.grupo-titulo {
+      background-color: #002060;
+      color: #ffffff;
+      font-weight: bold;
+      text-align: center;
+      padding: 5px 4px;
+      border: 1px solid #002060;
+      font-size: 12px;
+    }
+    .tabela-base th.sub-titulo {
+      background-color: #002060;
+      color: #ffffff;
+      font-weight: bold;
+      text-align: center;
+      padding: 4px 2px;
+      border: 1px solid #002060;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+    .tabela-base td {
+      border: 1px solid #bfbfbf;
+      padding: 2px 4px;
+      text-align: center;
+      height: 19px;
+      line-height: 1.15;
+      color: #000000;
+      background-color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .tabela-base tr:nth-child(even) td {
+      background-color: #f8fafc;
+    }
+    .tabela-base td.editavel {
+      cursor: text;
+    }
+    .tabela-base td.editavel:focus {
+      outline: 2px solid #2563eb;
+      background-color: #eff6ff;
+    }
+    .tabela-base tr.linha-reservas td {
+      font-weight: bold;
+      background-color: #ffffff !important;
+    }
+    .tabela-base tr.linha-total td {
+      background-color: #002060 !important;
+      color: #ffffff !important;
+      font-weight: bold;
+      border-color: #002060 !important;
+    }
+
+    .resultado-container {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: none;
+    }
+    .bloco-periodo {
+      background: #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      margin-bottom: 24px;
+    }
+    .bloco-periodo:last-child {
+      margin-bottom: 0;
+    }
+    .titulo-periodo {
+      text-align: center;
+      font-size: 22px;
+      font-weight: bold;
+      padding: 10px 8px;
+      color: #000000;
+    }
+    table.tabela-escala {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 13px;
+    }
+    tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    table.tabela-escala th {
+      background-color: #002060;
+      color: #ffffff;
+      font-weight: bold;
+      text-align: center;
+      padding: 6px 4px;
+      border: 1px solid #002060;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    table.tabela-escala td {
+      border: 1px solid #bfbfbf;
+      padding: 3px 4px;
+      text-align: center;
+      height: 21px;
+      color: #000000;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .w-qtd     { width: 8%; }
+    .w-tabela  { width: 16%; }
+    .w-linha   { width: 16%; }
+    .w-pegada  { width: 15%; }
+    .w-largada { width: 15%; }
+    .w-carro   { width: 16%; }
+    .w-mot     { width: 13%; }
+
+    .modo-exportacao-pdf .bloco-periodo {
+      box-shadow: none !important;
+      margin: 0 !important;
+      width: 100% !important;
+    }
+    .modo-exportacao-pdf .titulo-periodo {
+      font-size: 18px !important;
+      padding: 4px 4px 8px 4px !important;
+    }
+    .modo-exportacao-pdf table.tabela-escala {
+      font-size: 10px !important;
+      width: 100% !important;
+    }
+    .modo-exportacao-pdf table.tabela-escala th {
+      font-size: 10px !important;
+      padding: 3px 2px !important;
+    }
+    .modo-exportacao-pdf table.tabela-escala td {
+      padding: 2px 3px !important;
+      height: 16px !important;
+      line-height: 1.15 !important;
+      font-size: 10px !important;
+    }
+
+    .modo-exportacao-pdf-mot .grade-quadros {
+      grid-template-columns: 45.5% 20.5% 20.5% 7.5% !important;
+      gap: 2% !important;
+      overflow: visible !important;
+    }
+    .modo-exportacao-pdf-mot .tabela-base {
+      font-size: 9.5px !important;
+    }
+    .modo-exportacao-pdf-mot .tabela-base th.grupo-titulo,
+    .modo-exportacao-pdf-mot .tabela-base th.sub-titulo {
+      font-size: 9px !important;
+      padding: 2px 2px !important;
+    }
+    .modo-exportacao-pdf-mot .tabela-base td {
+      height: 15px !important;
+      line-height: 1.08 !important;
+      padding: 1px 2px !important;
+    }
+
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 8mm;
+      }
+      html, body {
+        width: 100%;
+        height: auto;
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        color-adjust: exact !important;
+      }
+      .painel,
+      #status,
+      #status-mot,
+      .barra-pasta,
+      .acoes-mot {
+        display: none !important;
+      }
+      body.so-motoristas .resultado-container {
+        display: none !important;
+      }
+      body.so-motoristas .bloco-motoristas {
+        display: block !important;
+        box-shadow: none !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+        padding: 6px !important;
+      }
+      body.so-motoristas .grade-quadros {
+        grid-template-columns: 45.5% 20.5% 20.5% 7.5% !important;
+        gap: 2% !important;
+        overflow: visible !important;
+      }
+      body.so-motoristas .tabela-base {
+        font-size: 9px !important;
+      }
+      body.so-motoristas .tabela-base th.grupo-titulo,
+      body.so-motoristas .tabela-base th.sub-titulo {
+        font-size: 8.5px !important;
+        padding: 2px 2px !important;
+      }
+      body.so-motoristas .tabela-base td {
+        height: 14px !important;
+        line-height: 1.05 !important;
+        padding: 1px 2px !important;
+      }
+      body:not(.so-motoristas) .bloco-motoristas {
+        display: none !important;
+      }
+      body:not(.so-motoristas) .resultado-container {
+        display: block !important;
+        max-width: 100% !important;
+        width: 100% !important;
+      }
+      .bloco-periodo {
+        box-shadow: none !important;
+        margin: 0 !important;
+        width: 100% !important;
+      }
+      .bloco-manha {
+        break-after: page !important;
+        page-break-after: always !important;
+      }
+      thead {
+        display: table-row-group !important;
+      }
+      .titulo-periodo {
+        font-size: 18px !important;
+        padding: 4px 4px 8px 4px !important;
+        break-after: avoid !important;
+        page-break-after: avoid !important;
+      }
+      table.tabela-escala {
+        font-size: 10px !important;
+        width: 100% !important;
+      }
+      table.tabela-escala th {
+        background-color: #002060 !important;
+        color: #ffffff !important;
+        border: 1px solid #002060 !important;
+        font-size: 10px !important;
+        padding: 3px 2px !important;
+      }
+      table.tabela-escala td {
+        border: 1px solid #bfbfbf !important;
+        padding: 2px 3px !important;
+        height: 16px !important;
+        line-height: 1.15 !important;
+        font-size: 10px !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="painel">
+    <div class="topo-botoes">
+      <button type="button" class="btn-topo" id="btn-qntd-mot">Quantidade de motoristas escalados</button>
+    </div>
+
+    <h1>Gerador de Tabelas em Branco (Manhã / Tarde)</h1>
+    <div class="regras">
+      Filtra <strong>Coluna J (MOT) em branco</strong> | Data automática pela <strong>Coluna C</strong> | Salva por data no sistema | Coluna A: 3 primeiros = Linha, 4º = Período (<strong>1</strong> = MANHÃ, <strong>2</strong> = TARDE), 5º-6º = Tabela | <strong>098</strong> = Reserva | Ignora <strong>099</strong> | Classificado de <strong>A a Z</strong>.
+    </div>
+
+    <div class="barra-calendario">
+      <label class="campo-data">
+        Calendário:
+        <input type="date" id="calendario-data" />
+      </label>
+      <button type="button" class="btn-secundario" id="btn-limpar-data">Apagar data selecionada</button>
+    </div>
+
+    <div class="barra-pasta" id="barra-pasta">
+      <div class="info-pasta">
+        <div>
+          <strong>Pasta de destino PDF:</strong>
+          <span id="nome-pasta-vinculada">Nenhuma pasta selecionada</span>
+        </div>
+        <div class="caminho-alvo">Destino: Z:\Planejamento\ESCALA\Escalas\Tabelas em branco (PDF)</div>
+      </div>
+      <button type="button" class="btn-vincular-pasta" id="btn-vincular-pasta">Vincular Pasta Destino</button>
+    </div>
+
+    <div id="drop-zone">
+      <div>Arraste a planilha (.xlsx, .xls ou .csv) para esta área e ela será salva na data da Coluna C</div>
+      <label for="file-input" class="btn-selecionar">Selecionar Arquivo Excel</label>
+      <input type="file" id="file-input" accept=".xlsx,.xls,.csv" hidden />
+    </div>
+
+    <div class="acoes">
+      <button type="button" class="btn-salvar-pasta" id="btn-salvar-pasta">Salvar PDF na Pasta</button>
+      <button type="button" class="btn-imprimir-icone" onclick="window.print()" title="Imprimir / Salvar PDF" aria-label="Imprimir / Salvar PDF">🖨️</button>
+      <span id="status">Aguardando planilha ou escolha uma data no calendário...</span>
+    </div>
+  </div>
+
+  <!-- Exibe apenas a estrutura da base de motoristas na mesma página -->
+  <section class="bloco-motoristas" id="bloco-motoristas">
+    <div class="cabecalho-mot-topo">
+      <div>
+        <h2>Quantidade de motoristas escalados</h2>
+        <div class="subtitulo-mot" id="subtitulo-mot">Data: - | Clique em PM, EP, PT ou EXTRAS para editar</div>
+      </div>
+      <div class="acoes-mot">
+        <button type="button" class="btn-salvar-pasta" id="btn-salvar-pasta-mot">Salvar PDF na Pasta</button>
+        <button type="button" id="btn-copiar-imagem">Copiar como Imagem</button>
+        <button type="button" class="btn-imprimir-icone" onclick="window.print()" title="Imprimir / Salvar PDF" aria-label="Imprimir / Salvar PDF">🖨️</button>
+        <button type="button" class="btn-secundario" id="btn-voltar-tabelas">Voltar</button>
+      </div>
+    </div>
+
+    <div class="barra-pasta" id="barra-pasta-mot">
+      <div class="info-pasta">
+        <div>
+          <strong>Pasta de destino PDF:</strong>
+          <span id="nome-pasta-vinculada-mot">Nenhuma pasta selecionada</span>
+        </div>
+        <div class="caminho-alvo">Destino: Z:\Planejamento\ESCALA\Escalas\Quadro de Funcionários (PDF)</div>
+      </div>
+      <button type="button" class="btn-vincular-pasta" id="btn-vincular-pasta-mot">Vincular Pasta Quadro</button>
+    </div>
+
+    <div id="status-mot"></div>
+
+    <div class="grade-quadros" id="grade-quadros">
+      <!-- 1. FROTA/MOTORISTAS PROGRAMADO -->
+      <table class="tabela-base">
+        <thead>
+          <tr>
+            <th colspan="5" class="grupo-titulo">FROTA/MOTORISTAS PROGRAMADO</th>
+          </tr>
+          <tr>
+            <th class="sub-titulo" style="width: 21%;">LINHA:</th>
+            <th class="sub-titulo" style="width: 16%;">PM</th>
+            <th class="sub-titulo" style="width: 16%;">EP</th>
+            <th class="sub-titulo" style="width: 16%;">PT</th>
+            <th class="sub-titulo" style="width: 31%;">TOTAL MOT PROG.</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-prog"></tbody>
+      </table>
+
+      <!-- 2. MOTORISTAS ESCALADOS -->
+      <table class="tabela-base">
+        <thead>
+          <tr>
+            <th colspan="2" class="grupo-titulo">MOTORISTAS ESCALADOS</th>
+          </tr>
+          <tr>
+            <th class="sub-titulo" style="width: 50%;">MANHÃ</th>
+            <th class="sub-titulo" style="width: 50%;">TARDE</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-esc"></tbody>
+      </table>
+
+      <!-- 3. EM BRANCO -->
+      <table class="tabela-base">
+        <thead>
+          <tr>
+            <th colspan="2" class="grupo-titulo">EM BRANCO</th>
+          </tr>
+          <tr>
+            <th class="sub-titulo" style="width: 50%;">MANHÃ</th>
+            <th class="sub-titulo" style="width: 50%;">TARDE</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-branco"></tbody>
+      </table>
+
+      <!-- 4. EXTRAS -->
+      <table class="tabela-base">
+        <thead>
+          <tr>
+            <th class="grupo-titulo">EXTRAS</th>
+          </tr>
+          <tr>
+            <th class="sub-titulo">&nbsp;</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-extras"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="resultado-container" id="resultado-container">
+    <section class="bloco-periodo bloco-manha" id="bloco-manha">
+      <div class="titulo-periodo" id="titulo-manha">MANHÃ</div>
+      <table class="tabela-escala">
+        <thead>
+          <tr>
+            <th class="w-qtd">QTD</th>
+            <th class="w-tabela">TABELA</th>
+            <th class="w-linha">LINHA</th>
+            <th class="w-pegada">PEGADA</th>
+            <th class="w-largada">LARGADA</th>
+            <th class="w-carro">CARRO</th>
+            <th class="w-mot">MOT</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-manha"></tbody>
+      </table>
+    </section>
+
+    <section class="bloco-periodo" id="bloco-tarde">
+      <div class="titulo-periodo" id="titulo-tarde">TARDE</div>
+      <table class="tabela-escala">
+        <thead>
+          <tr>
+            <th class="w-qtd">QTD</th>
+            <th class="w-tabela">TABELA</th>
+            <th class="w-linha">LINHA</th>
+            <th class="w-pegada">PEGADA</th>
+            <th class="w-largada">LARGADA</th>
+            <th class="w-carro">CARRO</th>
+            <th class="w-mot">MOT</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-tarde"></tbody>
+      </table>
+    </section>
+  </div>
+
+  <script>
+    const dropZone = document.getElementById("drop-zone");
+    const fileInput = document.getElementById("file-input");
+    const statusEl = document.getElementById("status");
+    const statusMotEl = document.getElementById("status-mot");
+    const calendarioInput = document.getElementById("calendario-data");
+    const btnLimparData = document.getElementById("btn-limpar-data");
+    const barraPastaEl = document.getElementById("barra-pasta");
+    const btnVincularPasta = document.getElementById("btn-vincular-pasta");
+    const btnSalvarPasta = document.getElementById("btn-salvar-pasta");
+    const nomePastaVinculadaEl = document.getElementById("nome-pasta-vinculada");
+    const barraPastaMotEl = document.getElementById("barra-pasta-mot");
+    const btnVincularPastaMot = document.getElementById("btn-vincular-pasta-mot");
+    const btnSalvarPastaMot = document.getElementById("btn-salvar-pasta-mot");
+    const nomePastaVinculadaMotEl = document.getElementById("nome-pasta-vinculada-mot");
+    const blocoMotoristasEl = document.getElementById("bloco-motoristas");
+    const btnQntdMot = document.getElementById("btn-qntd-mot");
+    const btnVoltarTabelas = document.getElementById("btn-voltar-tabelas");
+    const btnCopiarImagem = document.getElementById("btn-copiar-imagem");
+    const gradeQuadros = document.getElementById("grade-quadros");
+    const subtituloMot = document.getElementById("subtitulo-mot");
+    const tbodyProg = document.getElementById("tbody-prog");
+    const tbodyEsc = document.getElementById("tbody-esc");
+    const tbodyBranco = document.getElementById("tbody-branco");
+    const tbodyExtras = document.getElementById("tbody-extras");
+    const resultadoContainer = document.getElementById("resultado-container");
+    const tituloManha = document.getElementById("titulo-manha");
+    const tituloTarde = document.getElementById("titulo-tarde");
+    const tbodyManha = document.getElementById("tbody-manha");
+    const tbodyTarde = document.getElementById("tbody-tarde");
+    const blocoManha = document.getElementById("bloco-manha");
+    const blocoTarde = document.getElementById("bloco-tarde");
+
+    const CODIGOS_IGNORADOS = ["099"];
+    const CODIGO_RESERVA = "098";
+    const DIAS_SEMANA = [
+      "Domingo",
+      "Segunda-Feira",
+      "Terça-Feira",
+      "Quarta-Feira",
+      "Quinta-Feira",
+      "Sexta-Feira",
+      "Sábado"
+    ];
+
+    const PADRAO_PROGRAMADO = [
+      { linha: "5010-10",   pm: 17, ep: 15, pt: 17, extras: "" },
+      { linha: "5011-10",   pm: 17, ep: 15, pt: 14, extras: "" },
+      { linha: "5012-10",   pm: 24, ep: 20, pt: 24, extras: 1  },
+      { linha: "5013-10",   pm: 23, ep: 20, pt: 22, extras: 2  },
+      { linha: "5013-31",   pm: 8,  ep: 7,  pt: 8,  extras: 1  },
+      { linha: "5015-10",   pm: 14, ep: 9,  pt: 14, extras: 1  },
+      { linha: "5018-10",   pm: 12, ep: 10, pt: 12, extras: "" },
+      { linha: "5018-31",   pm: 8,  ep: 8,  pt: 8,  extras: "" },
+      { linha: "5022-10",   pm: 14, ep: 10, pt: 14, extras: 3  },
+      { linha: "5024-10",   pm: 11, ep: 10, pt: 11, extras: "" },
+      { linha: "5024-31",   pm: 12, ep: 11, pt: 12, extras: "" },
+      { linha: "5123-10",   pm: 22, ep: 18, pt: 22, extras: "" },
+      { linha: "5127-10",   pm: 16, ep: 14, pt: 16, extras: 2  },
+      { linha: "5128-10",   pm: 19, ep: 15, pt: 19, extras: "" },
+      { linha: "517J-10",   pm: 15, ep: 13, pt: 15, extras: 1  },
+      { linha: "527R-10",   pm: 13, ep: 11, pt: 13, extras: "" },
+      { linha: "546A-10",   pm: 13, ep: 11, pt: 12, extras: "" },
+      { linha: "546A-31",   pm: 13, ep: 11, pt: 12, extras: 1  },
+      { linha: "546J-10",   pm: 10, ep: 9,  pt: 10, extras: "" },
+      { linha: "546J-31",   pm: 11, ep: 10, pt: 11, extras: "" },
+      { linha: "546J-41 *", pm: 0,  ep: 0,  pt: 1,  extras: "" },
+      { linha: "546T-10",   pm: 26, ep: 22, pt: 26, extras: 1  },
+      { linha: "5701-10",   pm: 15, ep: 14, pt: 15, extras: "" },
+      { linha: "5702-10",   pm: 16, ep: 12, pt: 16, extras: 3  },
+      { linha: "5752-10",   pm: 24, ep: 24, pt: 24, extras: 3  },
+      { linha: "5757-10",   pm: 19, ep: 16, pt: 19, extras: "" },
+      { linha: "5757-51",   pm: 13, ep: 12, pt: 13, extras: "" },
+      { linha: "5759-10",   pm: 10, ep: 8,  pt: 10, extras: "" },
+      { linha: "5759-31",   pm: 12, ep: 11, pt: 12, extras: "" },
+      { linha: "606Z-10",   pm: 1,  ep: 1,  pt: 1,  extras: "" },
+      { linha: "607A-10",   pm: 13, ep: 13, pt: 13, extras: "" },
+      { linha: "607A-21",   pm: 6,  ep: 6,  pt: 5,  extras: "" },
+      { linha: "627J-10",   pm: 12, ep: 10, pt: 12, extras: "" }
+    ];
+
+    const MAPA_PADRAO_PROGRAMADO = {};
+    PADRAO_PROGRAMADO.forEach((item) => {
+      MAPA_PADRAO_PROGRAMADO[item.linha] = item;
+    });
+
+    const DB_NAME = "EscalasPDFDB";
+    const DB_VERSION = 2;
+    const STORE_NAME = "escalas_por_data";
+    const CONFIG_STORE = "config_pastas";
+    const PASTA_KEY = "pasta_tabelas_branco_pdf";
+    const PASTA_MOT_KEY = "pasta_quadro_funcionarios_pdf";
+
+    let dbPromise = null;
+    let escalaAtual = null;
+    let pastaDestinoHandle = null;
+    let pastaDestinoMotHandle = null;
+
+    function normalizarChaveLinha(linha) {
+      const base = String(linha || "").trim().toUpperCase().replace(/\./g, "-").replace(/\s+/g, " ");
+      if (base === "546J-41" || base === "546J-41*") {
+        return "546J-41 *";
+      }
+      return base;
+    }
+
+    function prefixoLinha(linha) {
+      const limpo = normalizarChaveLinha(linha);
+      return limpo.slice(0, 3);
+    }
+
+    function ehCodigoReserva(digitosA, tabelaCompleta, chaveLinha) {
+      const prefLinha = prefixoLinha(chaveLinha);
+      return (
+        digitosA.includes(CODIGO_RESERVA) ||
+        tabelaCompleta.includes(CODIGO_RESERVA) ||
+        prefLinha === CODIGO_RESERVA
+      );
+    }
+
+    function montarBaseLinhas(escala) {
+      const escaladosPorLinha = (escala && escala.escaladosPorLinha) ? escala.escaladosPorLinha : {};
+      const reservasEscalados = (escala && escala.reservasEscalados)
+        ? escala.reservasEscalados
+        : { manha: 0, tarde: 0 };
+      const baseSalva = (escala && escala.baseMotoristas) ? escala.baseMotoristas : {};
+      const linhasManual = baseSalva.linhas || {};
+
+      const mapaEscaladosNormalizado = {};
+      Object.entries(escaladosPorLinha).forEach(([chave, qtds]) => {
+        const chaveNorm = normalizarChaveLinha(chave);
+        if (!chaveNorm) return;
+        if (!mapaEscaladosNormalizado[chaveNorm]) {
+          mapaEscaladosNormalizado[chaveNorm] = { manha: 0, tarde: 0 };
+        }
+        mapaEscaladosNormalizado[chaveNorm].manha += Number(qtds && qtds.manha) || 0;
+        mapaEscaladosNormalizado[chaveNorm].tarde += Number(qtds && qtds.tarde) || 0;
+      });
+
+      const ordemLinhas = PADRAO_PROGRAMADO.map((item) => item.linha);
+
+      const extrasPlanilha = [];
+      function registrarExtra(nomeLinha) {
+        const chave = normalizarChaveLinha(nomeLinha);
+        if (!chave || prefixoLinha(chave) === CODIGO_RESERVA || CODIGOS_IGNORADOS.includes(prefixoLinha(chave))) return;
+        if (!ordemLinhas.includes(chave) && !extrasPlanilha.includes(chave)) {
+          extrasPlanilha.push(chave);
+        }
+      }
+
+      Object.keys(mapaEscaladosNormalizado).forEach((chave) => registrarExtra(chave));
+      Object.keys(linhasManual).forEach((chave) => registrarExtra(chave));
+      extrasPlanilha.sort((a, b) => compararAZ(a, b));
+
+      const todasLinhas = [...ordemLinhas, ...extrasPlanilha];
+
+      const linhas = todasLinhas.map((linha) => {
+        const chaveLinha = normalizarChaveLinha(linha);
+        const salvo = linhasManual[linha] || linhasManual[chaveLinha];
+        const padrao = MAPA_PADRAO_PROGRAMADO[linha];
+
+        let pm = padrao ? padrao.pm : 0;
+        let ep = padrao ? padrao.ep : 0;
+        let pt = padrao ? padrao.pt : 0;
+
+        if (salvo) {
+          const salvoPm = Number(salvo.pm) || 0;
+          const salvoEp = Number(salvo.ep) || 0;
+          const salvoPt = Number(salvo.pt) || 0;
+          const temValorSalvo = salvoPm > 0 || salvoEp > 0 || salvoPt > 0;
+
+          if (temValorSalvo) {
+            pm = salvoPm;
+            ep = salvoEp;
+            pt = salvoPt;
+          }
+        }
+
+        const extras = (salvo && salvo.extras !== undefined)
+          ? salvo.extras
+          : (padrao && padrao.extras !== undefined ? padrao.extras : "");
+        const totalProg = pm + pt;
+
+        const direto = mapaEscaladosNormalizado[chaveLinha];
+        const manha = direto ? (Number(direto.manha) || 0) : 0;
+        const tarde = direto ? (Number(direto.tarde) || 0) : 0;
+
+        const brancoManha = pm > 0 ? manha - pm : 0;
+        const brancoTarde = pt > 0 ? tarde - pt : 0;
+
+        return {
+          linha,
+          pm,
+          ep,
+          pt,
+          totalProg,
+          manha,
+          tarde,
+          brancoManha,
+          brancoTarde,
+          extras
+        };
+      });
+
+      const reservasManha = Number(reservasEscalados.manha) || 0;
+      const reservasTarde = Number(reservasEscalados.tarde) || 0;
+
+      return {
+        linhas,
+        reservasManha,
+        reservasTarde
+      };
+    }
+
+    function renderizarBaseMotoristas() {
+      const rotuloData = escalaAtual && escalaAtual.rotulo
+        ? escalaAtual.rotulo
+        : (calendarioInput.value || "Sem data selecionada");
+      subtituloMot.innerHTML = `Data: <strong>${escaparHtml(rotuloData)}</strong> | Escalados pela Coluna A (4º dígito: 1=Manhã, 2=Tarde), Coluna C (Linha com ponto ou traço) e Coluna J preenchida | <strong>098</strong> = Reserva | Clique em PM, EP, PT ou EXTRAS para editar`;
+
+      const { linhas, reservasManha, reservasTarde } = montarBaseLinhas(escalaAtual);
+
+      let sumPm = 0;
+      let sumEp = 0;
+      let sumPt = 0;
+      let sumTotalProg = 0;
+      let sumEscManha = 0;
+      let sumEscTarde = 0;
+      let sumBrancoManha = 0;
+      let sumBrancoTarde = 0;
+      let sumExtras = 0;
+
+      let htmlProg = "";
+      let htmlEsc = "";
+      let htmlBranco = "";
+      let htmlExtras = "";
+
+      linhas.forEach((item, idx) => {
+        sumPm += item.pm;
+        sumEp += item.ep;
+        sumPt += item.pt;
+        sumTotalProg += item.totalProg;
+        sumEscManha += item.manha;
+        sumEscTarde += item.tarde;
+        sumBrancoManha += item.brancoManha;
+        sumBrancoTarde += item.brancoTarde;
+        const numExtra = Number(String(item.extras).replace(",", "."));
+        if (String(item.extras).trim() !== "" && !Number.isNaN(numExtra)) {
+          sumExtras += numExtra;
+        }
+
+        htmlProg += `
+          <tr>
+            <td>${escaparHtml(item.linha)}</td>
+            <td class="editavel" contenteditable="true" data-idx="${idx}" data-campo="pm">${item.pm}</td>
+            <td class="editavel" contenteditable="true" data-idx="${idx}" data-campo="ep">${item.ep}</td>
+            <td class="editavel" contenteditable="true" data-idx="${idx}" data-campo="pt">${item.pt}</td>
+            <td>${item.totalProg}</td>
+          </tr>
+        `;
+
+        htmlEsc += `
+          <tr>
+            <td>${item.manha}</td>
+            <td>${item.tarde}</td>
+          </tr>
+        `;
+
+        htmlBranco += `
+          <tr>
+            <td>${item.brancoManha}</td>
+            <td>${item.brancoTarde}</td>
+          </tr>
+        `;
+
+        htmlExtras += `
+          <tr>
+            <td class="editavel" contenteditable="true" data-idx="${idx}" data-campo="extras">${escaparHtml(item.extras)}</td>
+          </tr>
+        `;
+      });
+
+      const totalGeralEscManha = sumEscManha + reservasManha;
+      const totalGeralEscTarde = sumEscTarde + reservasTarde;
+
+      htmlProg += `
+        <tr class="linha-reservas">
+          <td colspan="5">RESERVAS</td>
+        </tr>
+        <tr class="linha-total">
+          <td>${linhas.length}</td>
+          <td>${sumPm}</td>
+          <td>${sumEp}</td>
+          <td>${sumPt}</td>
+          <td>${sumTotalProg}</td>
+        </tr>
+      `;
+
+      htmlEsc += `
+        <tr class="linha-reservas">
+          <td>${reservasManha}</td>
+          <td>${reservasTarde}</td>
+        </tr>
+        <tr class="linha-total">
+          <td>${totalGeralEscManha}</td>
+          <td>${totalGeralEscTarde}</td>
+        </tr>
+      `;
+
+      htmlBranco += `
+        <tr class="linha-reservas">
+          <td>&nbsp;</td>
+          <td>&nbsp;</td>
+        </tr>
+        <tr class="linha-total">
+          <td>${sumBrancoManha}</td>
+          <td>${sumBrancoTarde}</td>
+        </tr>
+      `;
+
+      htmlExtras += `
+        <tr class="linha-reservas">
+          <td>&nbsp;</td>
+        </tr>
+        <tr class="linha-total">
+          <td>${sumExtras || ""}</td>
+        </tr>
+      `;
+
+      tbodyProg.innerHTML = htmlProg;
+      tbodyEsc.innerHTML = htmlEsc;
+      tbodyBranco.innerHTML = htmlBranco;
+      tbodyExtras.innerHTML = htmlExtras;
+
+      vincularEdicoesBase(linhas);
+    }
+
+    function garantirRegistroAtual() {
+      if (escalaAtual) return escalaAtual;
+      const iso = calendarioInput.value || "sem-data";
+      const partes = iso.split("-");
+      const rotulo = partes.length === 3
+        ? `${partes[2]}/${partes[1]}/${partes[0]}`
+        : iso;
+      escalaAtual = {
+        iso,
+        rotulo,
+        listaManha: [],
+        listaTarde: [],
+        escaladosPorLinha: {},
+        reservasEscalados: { manha: 0, tarde: 0 },
+        ignorados: 0,
+        baseMotoristas: {
+          linhas: {},
+          reservasManha: 0,
+          reservasTarde: 0
+        },
+        salvoEm: Date.now()
+      };
+      return escalaAtual;
+    }
+
+    function vincularEdicoesBase(linhas) {
+      document.querySelectorAll(".tabela-base td.editavel").forEach((celula) => {
+        celula.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            celula.blur();
+          }
+        });
+
+        celula.addEventListener("blur", async () => {
+          const registro = garantirRegistroAtual();
+          const baseSalva = registro.baseMotoristas || { linhas: {}, reservasManha: 0, reservasTarde: 0 };
+          baseSalva.linhas = baseSalva.linhas || {};
+
+          const idxAttr = celula.getAttribute("data-idx");
+          const campo = celula.getAttribute("data-campo");
+
+          if (idxAttr !== null && campo) {
+            const item = linhas[Number(idxAttr)];
+            if (item) {
+              const atual = baseSalva.linhas[item.linha] || {
+                pm: item.pm,
+                ep: item.ep,
+                pt: item.pt,
+                extras: item.extras
+              };
+              if (campo === "extras") {
+                atual.extras = celula.textContent.trim();
+              } else {
+                atual[campo] = Number(celula.textContent.replace(/\D/g, "")) || 0;
+              }
+              baseSalva.linhas[item.linha] = atual;
+            }
+          }
+
+          registro.baseMotoristas = baseSalva;
+          if (registro.iso !== "sem-data") {
+            await salvarEscalaNoBanco(registro);
+          }
+          renderizarBaseMotoristas();
+        });
+      });
+    }
+
+    btnCopiarImagem.addEventListener("click", async () => {
+      if (typeof html2canvas === "undefined") {
+        alert("Biblioteca de captura de imagem não carregou. Verifique a conexão com a internet.");
+        return;
+      }
+      if (!navigator.clipboard || typeof ClipboardItem === "undefined") {
+        alert("Seu navegador não suporta copiar imagem direto. Use o botão de impressão ou Win+Shift+S.");
+        return;
+      }
+
+      const textoOriginal = btnCopiarImagem.textContent;
+      btnCopiarImagem.disabled = true;
+      btnCopiarImagem.textContent = "Copiando...";
+
+      try {
+        const canvas = await html2canvas(gradeQuadros, {
+          backgroundColor: "#ffffff",
+          scale: 2
+        });
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+        if (!blob) throw new Error("Falha ao gerar PNG.");
+
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+        btnCopiarImagem.textContent = "Imagem Copiada!";
+        setTimeout(() => {
+          btnCopiarImagem.textContent = textoOriginal;
+          btnCopiarImagem.disabled = false;
+        }, 1800);
+      } catch (err) {
+        btnCopiarImagem.textContent = textoOriginal;
+        btnCopiarImagem.disabled = false;
+        alert("Não foi possível copiar a imagem automaticamente (em arquivos abertos direto do disco, o navegador pode bloquear a área de transferência). Tente abrir via servidor local/HTTPS ou usar o botão de impressão.");
+      }
+    });
+
+    btnQntdMot.addEventListener("click", () => {
+      renderizarBaseMotoristas();
+      document.body.classList.add("so-motoristas");
+    });
+
+    btnVoltarTabelas.addEventListener("click", () => {
+      document.body.classList.remove("so-motoristas");
+    });
+
+    function abrirBanco() {
+      if (dbPromise) return dbPromise;
+      dbPromise = new Promise((resolve, reject) => {
+        if (!("indexedDB" in window)) {
+          reject(new Error("IndexedDB não suportado neste navegador."));
+          return;
+        }
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME, { keyPath: "iso" });
+          }
+          if (!db.objectStoreNames.contains(CONFIG_STORE)) {
+            db.createObjectStore(CONFIG_STORE, { keyPath: "chave" });
+          }
+        };
+        req.onsuccess = (e) => resolve(e.target.result);
+        req.onerror = (e) => reject(e.target.error || new Error("Erro ao abrir banco local."));
+      });
+      return dbPromise;
+    }
+
+    async function salvarHandlePasta(chave, handle) {
+      const db = await abrirBanco();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(CONFIG_STORE, "readwrite");
+        tx.objectStore(CONFIG_STORE).put({ chave, handle });
+        tx.oncomplete = () => resolve();
+        tx.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    async function carregarHandlePasta(chave) {
+      const db = await abrirBanco();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(CONFIG_STORE, "readonly");
+        const req = tx.objectStore(CONFIG_STORE).get(chave);
+        req.onsuccess = () => resolve(req.result ? req.result.handle : null);
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function atualizarStatusPastaUI(elBarra, elBtn, elNome, textoPadraoBotao, handle, precisaReautorizar = false) {
+      if (!handle) {
+        elBarra.classList.remove("vinculada");
+        elBtn.classList.remove("ativo");
+        elBtn.textContent = textoPadraoBotao;
+        elNome.textContent = "Nenhuma pasta selecionada";
+        return;
+      }
+
+      elBarra.classList.add("vinculada");
+      elBtn.classList.add("ativo");
+      elBtn.textContent = "Pasta Vinculada ✓";
+
+      elNome.innerHTML = precisaReautorizar
+        ? `<strong>${escaparHtml(handle.name)}</strong> <span class="badge-pendente">(vinculado - confirmar ao salvar)</span>`
+        : `<strong>${escaparHtml(handle.name)}</strong> <span class="badge-vinculado">(vinculado)</span>`;
+    }
+
+    function atualizarStatusPasta(handle, precisaReautorizar = false) {
+      atualizarStatusPastaUI(
+        barraPastaEl,
+        btnVincularPasta,
+        nomePastaVinculadaEl,
+        "Vincular Pasta Destino",
+        handle,
+        precisaReautorizar
+      );
+    }
+
+    function atualizarStatusPastaMot(handle, precisaReautorizar = false) {
+      atualizarStatusPastaUI(
+        barraPastaMotEl,
+        btnVincularPastaMot,
+        nomePastaVinculadaMotEl,
+        "Vincular Pasta Quadro",
+        handle,
+        precisaReautorizar
+      );
+    }
+
+    async function vincularPastaGenerica({ pickerId, chave, onSucesso, onMensagemStatus }) {
+      if (typeof window.showDirectoryPicker !== "function") {
+        alert("Seu navegador não suporta gravação direta em pasta neste modo. Use Google Chrome ou Microsoft Edge; ao clicar em Salvar PDF, o arquivo será baixado com o nome da data.");
+        return null;
+      }
+
+      try {
+        const handle = await window.showDirectoryPicker({
+          id: pickerId,
+          mode: "readwrite"
+        });
+        await salvarHandlePasta(chave, handle);
+        onSucesso(handle);
+        if (onMensagemStatus) {
+          onMensagemStatus(`Pasta "${handle.name}" (vinculado) com sucesso!`);
+        }
+        return handle;
+      } catch (err) {
+        if (err && err.name !== "AbortError" && onMensagemStatus) {
+          onMensagemStatus("Não foi possível vincular a pasta: " + err.message);
+        }
+        return null;
+      }
+    }
+
+    btnVincularPasta.addEventListener("click", async () => {
+      await vincularPastaGenerica({
+        pickerId: "tabelas-em-branco-pdf",
+        chave: PASTA_KEY,
+        onSucesso: (handle) => {
+          pastaDestinoHandle = handle;
+          atualizarStatusPasta(handle, false);
+        },
+        onMensagemStatus: (msg) => {
+          statusEl.textContent = msg;
+        }
+      });
+    });
+
+    btnVincularPastaMot.addEventListener("click", async () => {
+      await vincularPastaGenerica({
+        pickerId: "quadro-funcionarios-pdf",
+        chave: PASTA_MOT_KEY,
+        onSucesso: (handle) => {
+          pastaDestinoMotHandle = handle;
+          atualizarStatusPastaMot(handle, false);
+        },
+        onMensagemStatus: (msg) => {
+          statusMotEl.textContent = msg;
+        }
+      });
+    });
+
+    async function verificarPermissaoPasta(handle) {
+      if (!handle) return false;
+      const opts = { mode: "readwrite" };
+      if ((await handle.queryPermission(opts)) === "granted") {
+        return true;
+      }
+      if ((await handle.requestPermission(opts)) === "granted") {
+        return true;
+      }
+      return false;
+    }
+
+    function obterIsoAtivo() {
+      if (escalaAtual && escalaAtual.iso) return escalaAtual.iso;
+      return calendarioInput.value || "";
+    }
+
+    function montarNomeArquivoPdf(registro) {
+      const iso = String((registro && registro.iso) || obterIsoAtivo() || "").trim();
+      const partes = iso.split("-");
+      if (partes.length === 3) {
+        return `${partes[2]}-${partes[1]}-${partes[0]}.pdf`;
+      }
+      return `${iso || "sem-data"}.pdf`.replace(/[\\/:*?"<>|]/g, "-");
+    }
+
+    async function gerarBlobPdfElemento(elemento, nomeArquivo, classeModo = "", opcoesExtras = {}) {
+      if (typeof html2pdf === "undefined") {
+        throw new Error("Biblioteca de PDF (html2pdf) não carregou. Verifique a conexão com a internet.");
+      }
+
+      if (classeModo) elemento.classList.add(classeModo);
+      try {
+        const opcoes = {
+          margin: [8, 8, 8, 8],
+          filename: nomeArquivo,
+          image: { type: "jpeg", quality: 0.98 },
+          html2canvas: {
+            scale: 2,
+            useCORS: true,
+            backgroundColor: "#ffffff"
+          },
+          jsPDF: {
+            unit: "mm",
+            format: "a4",
+            orientation: "portrait"
+          },
+          ...opcoesExtras
+        };
+
+        return await html2pdf().set(opcoes).from(elemento).outputPdf("blob");
+      } finally {
+        if (classeModo) elemento.classList.remove(classeModo);
+      }
+    }
+
+    function baixarBlobFallback(blob, nomeArquivo) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = nomeArquivo;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    }
+
+    async function executarSalvarPdfNaPasta({
+      btnEl,
+      statusTargetEl,
+      getHandle,
+      setHandle,
+      onAtualizarUiPasta,
+      pickerId,
+      chavePasta,
+      gerarBlobFn
+    }) {
+      const textoOriginal = btnEl.textContent;
+      btnEl.disabled = true;
+      btnEl.textContent = "Gerando PDF...";
+
+      try {
+        const nomeArquivo = montarNomeArquivoPdf(escalaAtual);
+        let handleAtual = getHandle();
+
+        if (!handleAtual && typeof window.showDirectoryPicker === "function") {
+          try {
+            handleAtual = await window.showDirectoryPicker({
+              id: pickerId,
+              mode: "readwrite"
+            });
+            setHandle(handleAtual);
+            await salvarHandlePasta(chavePasta, handleAtual);
+            onAtualizarUiPasta(handleAtual, false);
+          } catch (err) {
+            if (err && err.name === "AbortError") {
+              statusTargetEl.textContent = "Operação cancelada.";
+              return;
+            }
+          }
+        }
+
+        const pdfBlob = await gerarBlobFn(nomeArquivo);
+
+        if (handleAtual) {
+          const autorizado = await verificarPermissaoPasta(handleAtual);
+          if (autorizado) {
+            onAtualizarUiPasta(handleAtual, false);
+            const fileHandle = await handleAtual.getFileHandle(nomeArquivo, { create: true });
+            const writable = await fileHandle.createWritable();
+            await writable.write(pdfBlob);
+            await writable.close();
+
+            statusTargetEl.textContent = `PDF "${nomeArquivo}" salvo na pasta "${handleAtual.name}"!`;
+            return;
+          }
+        }
+
+        baixarBlobFallback(pdfBlob, nomeArquivo);
+        statusTargetEl.textContent = `PDF "${nomeArquivo}" baixado.`;
+      } catch (err) {
+        statusTargetEl.textContent = "Erro ao salvar PDF: " + (err && err.message ? err.message : "erro desconhecido");
+      } finally {
+        btnEl.disabled = false;
+        btnEl.textContent = textoOriginal;
+      }
+    }
+
+    btnSalvarPasta.addEventListener("click", async () => {
+      if (!escalaAtual || (escalaAtual.listaManha.length === 0 && escalaAtual.listaTarde.length === 0)) {
+        statusEl.textContent = "Carregue uma planilha ou selecione uma data válida no calendário antes de salvar.";
+        return;
+      }
+
+      await executarSalvarPdfNaPasta({
+        btnEl: btnSalvarPasta,
+        statusTargetEl: statusEl,
+        getHandle: () => pastaDestinoHandle,
+        setHandle: (h) => { pastaDestinoHandle = h; },
+        onAtualizarUiPasta: (h, pend) => atualizarStatusPasta(h, pend),
+        pickerId: "tabelas-em-branco-pdf",
+        chavePasta: PASTA_KEY,
+        gerarBlobFn: (nomeArquivo) => gerarBlobPdfElemento(
+          resultadoContainer,
+          nomeArquivo,
+          "modo-exportacao-pdf",
+          {
+            pagebreak: {
+              mode: ["css", "legacy"],
+              after: ".bloco-manha",
+              avoid: "tr"
+            }
+          }
+        )
+      });
+    });
+
+    btnSalvarPastaMot.addEventListener("click", async () => {
+      if (!obterIsoAtivo()) {
+        statusMotEl.textContent = "Selecione ou carregue uma data antes de salvar o PDF.";
+        return;
+      }
+
+      renderizarBaseMotoristas();
+
+      await executarSalvarPdfNaPasta({
+        btnEl: btnSalvarPastaMot,
+        statusTargetEl: statusMotEl,
+        getHandle: () => pastaDestinoMotHandle,
+        setHandle: (h) => { pastaDestinoMotHandle = h; },
+        onAtualizarUiPasta: (h, pend) => atualizarStatusPastaMot(h, pend),
+        pickerId: "quadro-funcionarios-pdf",
+        chavePasta: PASTA_MOT_KEY,
+        gerarBlobFn: (nomeArquivo) => gerarBlobPdfElemento(
+          gradeQuadros,
+          nomeArquivo,
+          "modo-exportacao-pdf-mot",
+          {
+            pagebreak: {
+              mode: ["css", "legacy"],
+              avoid: "tr"
+            }
+          }
+        )
+      });
+    });
+
+    async function salvarEscalaNoBanco(registro) {
+      const db = await abrirBanco();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).put(registro);
+        tx.oncomplete = () => resolve();
+        tx.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    async function buscarEscalaPorData(iso) {
+      const db = await abrirBanco();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readonly");
+        const req = tx.objectStore(STORE_NAME).get(iso);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    async function listarTodasEscalas() {
+      const db = await abrirBanco();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readonly");
+        const req = tx.objectStore(STORE_NAME).getAll();
+        req.onsuccess = () => {
+          const lista = req.result || [];
+          lista.sort((a, b) => a.iso.localeCompare(b.iso));
+          resolve(lista);
+        };
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    async function excluirEscalaPorData(iso) {
+      const db = await abrirBanco();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).delete(iso);
+        tx.oncomplete = () => resolve();
+        tx.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    ["dragenter", "dragover", "dragleave", "drop"].forEach((nomeEvento) => {
+      window.addEventListener(nomeEvento, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      });
+      document.addEventListener(nomeEvento, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      });
+    });
+
+    function formatarDataComDiaSemana(ano, mes, dia) {
+      const dt = new Date(ano, mes - 1, dia);
+      if (Number.isNaN(dt.getTime())) return null;
+      const nomeDia = DIAS_SEMANA[dt.getDay()];
+      return {
+        iso: `${ano}-${String(mes).padStart(2, "0")}-${String(dia).padStart(2, "0")}`,
+        rotulo: `${nomeDia} ${String(dia).padStart(2, "0")}/${String(mes).padStart(2, "0")}/${ano}`
+      };
+    }
+
+    function extrairDataDaColunaC(valor) {
+      if (valor === null || valor === undefined || valor === "") return null;
+
+      if (valor instanceof Date && !Number.isNaN(valor.getTime())) {
+        return formatarDataComDiaSemana(
+          valor.getUTCFullYear(),
+          valor.getUTCMonth() + 1,
+          valor.getUTCDate()
+        );
+      }
+
+      if (typeof valor === "number" && valor > 20000 && valor < 90000) {
+        const parsed = XLSX.SSF && XLSX.SSF.parse_date_code ? XLSX.SSF.parse_date_code(valor) : null;
+        if (parsed && parsed.y && parsed.m && parsed.d) {
+          return formatarDataComDiaSemana(parsed.y, parsed.m, parsed.d);
+        }
+        const utcMs = Math.round((valor - 25569) * 86400 * 1000);
+        const dt = new Date(utcMs);
+        if (!Number.isNaN(dt.getTime())) {
+          return formatarDataComDiaSemana(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
+        }
+      }
+
+      const str = String(valor).trim();
+      const matchData = str.match(/\b(\d{1,4})[\/\-](\d{1,2})[\/\-](\d{2,4})\b/);
+      if (!matchData) return null;
+
+      let p1 = Number(matchData[1]);
+      let p2 = Number(matchData[2]);
+      let p3 = Number(matchData[3]);
+
+      let ano, mes, dia;
+      if (matchData[1].length === 4) {
+        ano = p1;
+        mes = p2;
+        dia = p3;
+      } else {
+        dia = p1;
+        mes = p2;
+        ano = p3 < 100 ? (p3 >= 70 ? 1900 + p3 : 2000 + p3) : p3;
+      }
+
+      if (mes < 1 || mes > 12 || dia < 1 || dia > 31) return null;
+      return formatarDataComDiaSemana(ano, mes, dia);
+    }
+
+    dropZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dropZone.classList.add("dragover");
+    });
+
+    dropZone.addEventListener("dragleave", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dropZone.classList.remove("dragover");
+    });
+
+    dropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dropZone.classList.remove("dragover");
+      const files = e.dataTransfer && e.dataTransfer.files;
+      if (files && files.length > 0) {
+        lerArquivo(files[0]);
+      }
+    });
+
+    fileInput.addEventListener("change", (e) => {
+      const files = e.target && e.target.files;
+      if (files && files.length > 0) {
+        lerArquivo(files[0]);
+        fileInput.value = "";
+      }
+    });
+
+    calendarioInput.addEventListener("change", async () => {
+      const iso = calendarioInput.value;
+      if (!iso) return;
+      await carregarDataSalva(iso);
+    });
+
+    btnLimparData.addEventListener("click", async () => {
+      const iso = calendarioInput.value;
+      if (!iso) return;
+      await excluirEscalaPorData(iso);
+      escalaAtual = null;
+      resultadoContainer.style.display = "none";
+      renderizarBaseMotoristas();
+      statusEl.textContent = `Escala da data ${iso} removida do sistema.`;
+    });
+
+    async function carregarDataSalva(iso) {
+      const registro = await buscarEscalaPorData(iso);
+
+      if (!registro) {
+        escalaAtual = null;
+        resultadoContainer.style.display = "none";
+        renderizarBaseMotoristas();
+        statusEl.textContent = `Nenhuma planilha salva para a data ${iso}.`;
+        return;
+      }
+
+      escalaAtual = registro;
+      tituloManha.textContent = `${registro.rotulo} - MANHÃ`;
+      tituloTarde.textContent = `${registro.rotulo} - TARDE`;
+
+      renderizarTabelas(registro.listaManha, registro.listaTarde);
+      renderizarBaseMotoristas();
+      statusEl.textContent = `Exibindo escala salva de ${registro.rotulo} (${registro.listaManha.length} Manhã / ${registro.listaTarde.length} Tarde).`;
+    }
+
+    function formatarCelulaTexto(valor) {
+      if (valor === null || valor === undefined) return "";
+      return String(valor).trim();
+    }
+
+    function formatarHorario4Digitos(valor) {
+      if (valor === null || valor === undefined || valor === "") return "";
+      if (typeof valor === "number") {
+        if (valor >= 0 && valor < 1) {
+          const totalMin = Math.round(valor * 24 * 60);
+          const hh = String(Math.floor(totalMin / 60) % 24).padStart(2, "0");
+          const min = String(totalMin % 60).padStart(2, "0");
+          return `${hh}${min}`;
+        }
+        return String(Math.trunc(valor)).padStart(4, "0");
+      }
+      const str = String(valor).trim();
+      if (str.includes(":")) {
+        const partes = str.split(":");
+        const hh = partes[0].padStart(2, "0");
+        const min = (partes[1] || "00").padStart(2, "0");
+        return `${hh}${min}`;
+      }
+      const apenasNumeros = str.replace(/\D/g, "");
+      if (apenasNumeros.length > 0 && apenasNumeros.length <= 4) {
+        return apenasNumeros.padStart(4, "0");
+      }
+      return str;
+    }
+
+    function escaparHtml(texto) {
+      return String(texto)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function codigoDeveSerIgnorado(digitosA, tabelaCompleta, chaveLinha) {
+      const prefLinha = prefixoLinha(chaveLinha);
+      return CODIGOS_IGNORADOS.some(
+        (cod) =>
+          digitosA.includes(cod) ||
+          tabelaCompleta.includes(cod) ||
+          prefLinha === cod
+      );
+    }
+
+    function compararAZ(a, b) {
+      const strA = String(a).trim();
+      const strB = String(b).trim();
+      const cmp = strA.localeCompare(strB, "pt-BR", { sensitivity: "base", numeric: false });
+      if (cmp !== 0) return cmp;
+      return strA.localeCompare(strB, "pt-BR", { numeric: false });
+    }
+
+    function lerArquivo(file) {
+      if (typeof XLSX === "undefined") {
+        statusEl.textContent = "Erro: biblioteca de leitura de Excel não carregou (verifique a conexão com a internet).";
+        return;
+      }
+
+      statusEl.textContent = `Lendo "${file.name}"...`;
+
+      const reader = new FileReader();
+      reader.onerror = function () {
+        statusEl.textContent = "Erro ao ler o arquivo. Se estiver aberto no Excel, feche e tente novamente.";
+      };
+      reader.onload = async function (e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: "array", cellDates: true });
+          const primeiraAba = workbook.SheetNames[0];
+          const sheet = workbook.Sheets[primeiraAba];
+
+          const matriz = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "", raw: true });
+
+          if (!matriz.length) {
+            statusEl.textContent = "Planilha vazia.";
+            return;
+          }
+
+          let dataDetectada = null;
+          for (let i = 0; i < matriz.length; i++) {
+            const infoData = extrairDataDaColunaC(matriz[i][2]);
+            if (infoData) {
+              dataDetectada = infoData;
+              break;
+            }
+          }
+
+          if (!dataDetectada) {
+            statusEl.textContent = "Não foi possível encontrar uma data válida na Coluna C da planilha.";
+            return;
+          }
+
+          const listaManha = [];
+          const listaTarde = [];
+          const escaladosPorLinha = {};
+          const reservasEscalados = { manha: 0, tarde: 0 };
+          let ignorados = 0;
+          let totalEscaladosManha = 0;
+          let totalEscaladosTarde = 0;
+
+          for (let i = 0; i < matriz.length; i++) {
+            const row = matriz[i];
+            const colA = formatarCelulaTexto(row[0]);
+            const colC = formatarCelulaTexto(row[2]);
+            const colD = formatarHorario4Digitos(row[3]);
+            const colE = formatarHorario4Digitos(row[4]);
+            const colH = formatarCelulaTexto(row[7]);
+            const colJ = formatarCelulaTexto(row[9]);
+
+            const digitosA = colA.replace(/\D/g, "");
+            if (digitosA.length < 4) continue;
+
+            const digitoPeriodo = digitosA[3];
+            const tabelaCompleta = digitosA.length >= 6 ? digitosA.slice(0, 6).padStart(6, "0") : "";
+            const chaveLinha = normalizarChaveLinha(colC);
+            const isReserva = ehCodigoReserva(digitosA, tabelaCompleta, chaveLinha);
+
+            if (colJ !== "") {
+              if (isReserva) {
+                if (digitoPeriodo === "1") {
+                  reservasEscalados.manha++;
+                  totalEscaladosManha++;
+                } else if (digitoPeriodo === "2") {
+                  reservasEscalados.tarde++;
+                  totalEscaladosTarde++;
+                }
+              } else if (chaveLinha && !codigoDeveSerIgnorado(digitosA, tabelaCompleta, chaveLinha) && (digitoPeriodo === "1" || digitoPeriodo === "2")) {
+                if (!escaladosPorLinha[chaveLinha]) {
+                  escaladosPorLinha[chaveLinha] = { manha: 0, tarde: 0 };
+                }
+                if (digitoPeriodo === "1") {
+                  escaladosPorLinha[chaveLinha].manha++;
+                  totalEscaladosManha++;
+                } else {
+                  escaladosPorLinha[chaveLinha].tarde++;
+                  totalEscaladosTarde++;
+                }
+              }
+              continue;
+            }
+
+            if (digitosA.length < 6 || !colC) continue;
+
+            if (isReserva || codigoDeveSerIgnorado(digitosA, tabelaCompleta, chaveLinha)) {
+              ignorados++;
+              continue;
+            }
+
+            const item = {
+              tabela: tabelaCompleta,
+              linha: chaveLinha,
+              pegada: colD,
+              largada: colE,
+              carro: colH
+            };
+
+            if (digitoPeriodo === "1") {
+              listaManha.push(item);
+            } else if (digitoPeriodo === "2") {
+              listaTarde.push(item);
+            }
+          }
+
+          const ordenarItens = (a, b) => {
+            const cmpLinha = compararAZ(a.linha, b.linha);
+            if (cmpLinha !== 0) return cmpLinha;
+            return compararAZ(a.tabela, b.tabela);
+          };
+
+          listaManha.sort(ordenarItens);
+          listaTarde.sort(ordenarItens);
+
+          const existente = await buscarEscalaPorData(dataDetectada.iso);
+
+          const registro = {
+            iso: dataDetectada.iso,
+            rotulo: dataDetectada.rotulo,
+            listaManha,
+            listaTarde,
+            escaladosPorLinha,
+            reservasEscalados,
+            ignorados,
+            baseMotoristas: (existente && existente.baseMotoristas) || {
+              linhas: {},
+              reservasManha: 0,
+              reservasTarde: 0
+            },
+            salvoEm: Date.now()
+          };
+
+          await salvarEscalaNoBanco(registro);
+          escalaAtual = registro;
+
+          calendarioInput.value = dataDetectada.iso;
+          tituloManha.textContent = `${dataDetectada.rotulo} - MANHÃ`;
+          tituloTarde.textContent = `${dataDetectada.rotulo} - TARDE`;
+
+          renderizarTabelas(listaManha, listaTarde);
+          renderizarBaseMotoristas();
+
+          statusEl.textContent = `Salvo em ${dataDetectada.rotulo}: ${listaManha.length} MANHÃ e ${listaTarde.length} TARDE em branco | Escalados: ${totalEscaladosManha} Manhã e ${totalEscaladosTarde} Tarde (Reservas 098: ${reservasEscalados.manha}M / ${reservasEscalados.tarde}T | Ignorados 099: ${ignorados}).`;
+        } catch (err) {
+          statusEl.textContent = "Não foi possível processar a planilha: " + (err && err.message ? err.message : "erro desconhecido");
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function montarLinhasHtml(lista) {
+      return lista
+        .map(
+          (item, idx) => `
+            <tr>
+              <td>${idx + 1}</td>
+              <td>${escaparHtml(item.tabela)}</td>
+              <td>${escaparHtml(item.linha)}</td>
+              <td>${escaparHtml(item.pegada)}</td>
+              <td>${escaparHtml(item.largada)}</td>
+              <td>${escaparHtml(item.carro)}</td>
+              <td></td>
+            </tr>
+          `
+        )
+        .join("");
+    }
+
+    function renderizarTabelas(listaManha, listaTarde) {
+      const totalGeral = listaManha.length + listaTarde.length;
+
+      if (totalGeral === 0) {
+        resultadoContainer.style.display = "none";
+        return;
+      }
+
+      tbodyManha.innerHTML = montarLinhasHtml(listaManha);
+      tbodyTarde.innerHTML = montarLinhasHtml(listaTarde);
+
+      blocoManha.style.display = listaManha.length > 0 ? "block" : "none";
+      blocoTarde.style.display = listaTarde.length > 0 ? "block" : "none";
+
+      if (listaManha.length > 0 && listaTarde.length > 0) {
+        blocoManha.style.breakAfter = "page";
+        blocoManha.style.pageBreakAfter = "always";
+      } else {
+        blocoManha.style.breakAfter = "auto";
+        blocoManha.style.pageBreakAfter = "auto";
+      }
+
+      resultadoContainer.style.display = "block";
+    }
+
+    (async function iniciar() {
+      try {
+        const handleSalvo = await carregarHandlePasta(PASTA_KEY);
+        if (handleSalvo) {
+          pastaDestinoHandle = handleSalvo;
+          const perm = await handleSalvo.queryPermission({ mode: "readwrite" });
+          atualizarStatusPasta(handleSalvo, perm !== "granted");
+        }
+
+        const handleMotSalvo = await carregarHandlePasta(PASTA_MOT_KEY);
+        if (handleMotSalvo) {
+          pastaDestinoMotHandle = handleMotSalvo;
+          const permMot = await handleMotSalvo.queryPermission({ mode: "readwrite" });
+          atualizarStatusPastaMot(handleMotSalvo, permMot !== "granted");
+        }
+
+        const escalas = await listarTodasEscalas();
+        if (escalas.length > 0) {
+          const ultima = escalas[escalas.length - 1];
+          calendarioInput.value = ultima.iso;
+          await carregarDataSalva(ultima.iso);
+        } else {
+          renderizarBaseMotoristas();
+        }
+      } catch (e) {
+        statusEl.textContent = "Aguardando planilha...";
+      }
+    })();
+  </script>
+</body>
+</html>
